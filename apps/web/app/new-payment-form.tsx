@@ -14,10 +14,12 @@ export function NewPaymentForm() {
     const numericAmount = Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) { setError('Enter a valid amount greater than zero.'); return; }
     setBusy(true);
+    const requestKey = idempotencyKey || crypto.randomUUID();
+    setIdempotencyKey(requestKey);
     try {
       const response = await fetch('/api/payments', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey || crypto.randomUUID() },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': requestKey },
         body: JSON.stringify({ counterparty, amount: numericAmount, currency }),
       });
       const data = await response.json();
