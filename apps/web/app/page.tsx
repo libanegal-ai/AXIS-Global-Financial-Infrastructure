@@ -43,7 +43,7 @@ export default async function Home() {
   return <main className="shell">
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark">A</span><span>AXIS<small>FINANCIAL OS</small></span></div>
-      <nav><a className="active">Overview</a><a href="#payments">Payments</a><a href="#payments">Transactions</a><a>Treasury</a><a>Risk intelligence</a><a>Reconciliation</a><a>Analytics</a><a>Audit trail</a><a href="/api/docs">Developer API</a></nav>
+      <nav><a className="active">Overview</a><a href="#payments">Payments</a><a href="#payments">Transactions</a><a>Treasury</a><a>Risk intelligence</a><a>Reconciliation</a><a>Analytics</a><a>Audit trail</a><a href={new URL("/api/docs", apiBase).toString()}>Developer API</a></nav>
       <div className="workspace"><span className="avatar">AX</span><span>AXIS workspace<small>Authenticated session</small></span></div>
     </aside>
     <section className="content">
