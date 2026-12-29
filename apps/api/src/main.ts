@@ -1,10 +1,13 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import path from 'node:path';
 import 'reflect-metadata';
 import helmet from 'helmet';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+
 async function bootstrap() {
   if (process.env.NODE_ENV === 'production') {
     if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required in production');
