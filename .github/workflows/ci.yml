@@ -8,6 +8,8 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://axis:axis_ci_password@localhost:5432/axis_ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
