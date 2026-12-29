@@ -17,7 +17,7 @@ type Payment = {
 export default async function Home() {
   const token = (await cookies()).get('axis_session')?.value;
   if (!token) redirect('/login');
-  const apiBase = process.env.AXIS_API_URL ?? process.env.NEXT_PUBLIC_API_URL;
+  const apiBase = process.env.AXIS_API_URL;
   if (!apiBase) return <main className="auth-shell"><section className="auth-card"><h1>API not configured</h1><p className="muted">Set AXIS_API_URL on the web service to connect the dashboard.</p><LogoutButton /></section></main>;
   let payments: Payment[] = [];
   try {
