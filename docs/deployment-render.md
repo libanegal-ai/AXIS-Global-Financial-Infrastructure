@@ -16,6 +16,10 @@ The repository includes `render.yaml` for a dedicated PostgreSQL database and se
 8. Redeploy both services after environment changes.
 9. Open `/login`, sign in with the bootstrap owner, create a simulated payment, and verify it appears in the dashboard.
 
+## Runtime
+
+The Render services pin Node.js 22.22.3 to meet the current Nest CLI and runtime requirements.
+
 ## Environment variables
 
 API:
