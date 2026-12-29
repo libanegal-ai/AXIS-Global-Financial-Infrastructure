@@ -5,7 +5,7 @@ async function sessionToken() {
   return (await cookies()).get('axis_session')?.value;
 }
 function apiUrl() {
-  const base = process.env.AXIS_API_URL ?? process.env.NEXT_PUBLIC_API_URL;
+  const base = process.env.AXIS_API_URL;
   return base ? new URL('/api/v1/payments', base) : null;
 }
 export async function GET() {
