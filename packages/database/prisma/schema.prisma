@@ -1,75 +1,91 @@
 generator client {
   provider = "prisma-client-js"
 }
-
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url = env("DATABASE_URL")
 }
-
-enum PaymentStatus {
-  PENDING
-  UNDER_REVIEW
-  APPROVED
-  REJECTED
-  SIMULATED_SETTLED
-  FAILED
-}
-
-enum RiskLevel {
-  LOW
-  MEDIUM
-  HIGH
-  CRITICAL
-}
-
+enum PaymentStatus { PENDING UNDER_REVIEW APPROVED REJECTED SIMULATED_SETTLED FAILED }
+enum RiskLevel { LOW MEDIUM HIGH CRITICAL }
+enum OrganizationRole { OWNER ADMIN FINANCE VIEWER }
 model Organization {
-  id        String             @id @default(cuid())
-  name      String
-  createdAt DateTime           @default(now())
-  accounts  FinancialAccount[]
-  payments  Payment[]
+  id String @id @default(cuid())
+  name String
+  createdAt DateTime @default(now())
+  accounts FinancialAccount[]
+  payments Payment[]
+  members OrganizationMember[]
+  auditEvents AuditEvent[]
+  idempotencyRecords IdempotencyRecord[]
 }
-
-model FinancialAccount {
-  id             String       @id @default(cuid())
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  passwordHash String
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  memberships OrganizationMember[]
+}
+model OrganizationMember {
+  id String @id @default(cuid())
+  userId String
   organizationId String
-  name           String
-  currency       String       @db.VarChar(3)
-  status         String       @default("ACTIVE")
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  createdAt      DateTime     @default(now())
-
+  role OrganizationRole @default(VIEWER)
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@unique([userId, organizationId])
+  @@index([organizationId, role])
+}
+model FinancialAccount {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  currency String @db.VarChar(3)
+  status String @default("ACTIVE")
+  organization Organization @relation(fields: [organizationId], references: [id])
+  createdAt DateTime @default(now())
   @@index([organizationId])
 }
-
 model Payment {
-  id             String        @id @default(cuid())
+  id String @id @default(cuid())
   organizationId String
-  reference      String        @unique
-  counterparty   String
-  amount         Decimal       @db.Decimal(20, 4)
-  currency       String        @db.VarChar(3)
-  status         PaymentStatus @default(PENDING)
-  simulated      Boolean       @default(true)
-  riskLevel      RiskLevel     @default(LOW)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  organization   Organization  @relation(fields: [organizationId], references: [id])
-
+  reference String
+  counterparty String
+  amount Decimal @db.Decimal(20, 4)
+  currency String @db.VarChar(3)
+  status PaymentStatus @default(PENDING)
+  simulated Boolean @default(true)
+  riskLevel RiskLevel @default(LOW)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields: [organizationId], references: [id])
+  @@unique([organizationId, reference])
   @@index([organizationId, createdAt])
   @@index([status])
 }
-
-model AuditEvent {
-  id             String   @id @default(cuid())
+model IdempotencyRecord {
+  id String @id @default(cuid())
   organizationId String
-  actorId        String
-  action         String
-  resourceType   String
-  resourceId     String
-  metadata       Json
-  createdAt      DateTime @default(now())
-
+  key String
+  requestHash String
+  response Json
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@unique([organizationId, key])
+  @@index([expiresAt])
+}
+model AuditEvent {
+  id String @id @default(cuid())
+  organizationId String
+  actorId String
+  action String
+  resourceType String
+  resourceId String
+  metadata Json
+  createdAt DateTime @default(now())
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   @@index([organizationId, createdAt])
 }
