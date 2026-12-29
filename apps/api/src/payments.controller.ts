@@ -2,6 +2,8 @@ import { BadRequestException, Body, Controller, Get, Headers, Post, Req, UseGuar
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsNumber, IsOptional, IsString, Length, Min } from 'class-validator';
 import { AuthenticatedRequest, JwtAuthGuard } from './jwt-auth.guard';
+import { Roles } from './roles.decorator';
+import { RolesGuard } from './roles.guard';
 import { PaymentsService } from './payments.service';
 class CreatePaymentDto {
   @IsString() @Length(2, 120) counterparty!: string;
@@ -11,7 +13,7 @@ class CreatePaymentDto {
 }
 @ApiTags('payments')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('api/v1/payments')
 export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
@@ -19,6 +21,7 @@ export class PaymentsController {
   @ApiOperation({ summary: 'List simulated payments for the authenticated organization' })
   list(@Req() request: AuthenticatedRequest) { return this.payments.list(request.user.organizationId); }
   @Post()
+  @Roles('OWNER', 'ADMIN', 'FINANCE')
   @ApiOperation({ summary: 'Create an idempotent simulated payment record; does not move funds' })
   create(@Body() dto: CreatePaymentDto, @Req() request: AuthenticatedRequest, @Headers('idempotency-key') key?: string) {
     if (!/^[A-Z]{3}$/.test(dto.currency)) throw new BadRequestException('Currency must be a 3-letter uppercase code');
