@@ -17,7 +17,7 @@ import { RolesGuard } from './roles.guard';
       useFactory: () => {
         const secret = process.env.JWT_SECRET;
         if (!secret || secret.length < 32) throw new Error('JWT_SECRET must be set and contain at least 32 characters');
-        return { secret, signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN ?? '15m') as never } };
+        return { secret, signOptions: { algorithm: 'HS256' as const, expiresIn: (process.env.JWT_EXPIRES_IN ?? '15m') as never } };
       },
     }),
   ],
