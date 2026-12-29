@@ -1,0 +1,48 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+enum PaymentStatus { PENDING UNDER_REVIEW APPROVED REJECTED SIMULATED_SETTLED FAILED }
+enum RiskLevel { LOW MEDIUM HIGH CRITICAL }
+model Organization {
+  id String @id @default(cuid())
+  name String
+  createdAt DateTime @default(now())
+  accounts FinancialAccount[]
+  payments Payment[]
+}
+model FinancialAccount {
+  id String @id @default(cuid())
+  organizationId String
+  name String
+  currency String @db.VarChar(3)
+  status String @default("ACTIVE")
+  organization Organization @relation(fields: [organizationId], references: [id])
+  createdAt DateTime @default(now())
+  @@index([organizationId])
+}
+model Payment {
+  id String @id @default(cuid())
+  organizationId String
+  reference String @unique
+  counterparty String
+  amount Decimal @db.Decimal(20, 4)
+  currency String @db.VarChar(3)
+  status PaymentStatus @default(PENDING)
+  simulated Boolean @default(true)
+  riskLevel RiskLevel @default(LOW)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  organization Organization @relation(fields: [organizationId], references: [id])
+  @@index([organizationId, createdAt])
+  @@index([status])
+}
+model AuditEvent {
+  id String @id @default(cuid())
+  organizationId String
+  actorId String
+  action String
+  resourceType String
+  resourceId String
+  metadata Json
+  createdAt DateTime @default(now())
+  @@index([organizationId, createdAt])
+}
