@@ -10,6 +10,7 @@ export class PaymentsService {
     return { mode: 'SIMULATED', data };
   }
   async create(organizationId: string, actorId: string, input: PaymentInput, idempotencyKey: string) {
+    await this.prisma.idempotencyRecord.deleteMany({ where: { organizationId, key: idempotencyKey, expiresAt: { lte: new Date() } } });
     const requestHash = createHash('sha256').update(JSON.stringify(input)).digest('hex');
     const existing = await this.prisma.idempotencyRecord.findUnique({ where: { organizationId_key: { organizationId, key: idempotencyKey } } });
     if (existing) {
