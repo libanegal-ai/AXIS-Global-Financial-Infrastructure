@@ -29,9 +29,9 @@ export function NewPaymentForm() {
     finally { setBusy(false); }
   }
   return <form className="payment-form" onSubmit={submit}>
-    <label>Counterparty<input required minLength={2} maxLength={120} value={counterparty} onChange={(event) => setCounterparty(event.target.value)} placeholder="Company or recipient" /></label>
-    <label>Amount<input required type="number" min="0.01" step="0.0001" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" /></label>
-    <label>Currency<select value={currency} onChange={(event) => setCurrency(event.target.value)}><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>KES</option><option>SOS</option></select></label>
+    <label>Counterparty<input required minLength={2} maxLength={120} value={counterparty} onChange={(event) => { setCounterparty(event.target.value); setIdempotencyKey(''); }} placeholder="Company or recipient" /></label>
+    <label>Amount<input required type="number" min="0.01" step="0.0001" value={amount} onChange={(event) => { setAmount(event.target.value); setIdempotencyKey(''); }} placeholder="0.00" /></label>
+    <label>Currency<select value={currency} onChange={(event) => { setCurrency(event.target.value); setIdempotencyKey(''); }}><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option><option>KES</option><option>SOS</option></select></label>
     <button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create simulated record'}</button>
     {error && <p className="auth-error" role="alert">{error}</p>}
   </form>;
