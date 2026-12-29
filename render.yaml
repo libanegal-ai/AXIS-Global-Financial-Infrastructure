@@ -3,14 +3,16 @@ databases:
     plan: free
     databaseName: axis_finance
     user: axis
+
 services:
   - type: web
     name: axis-api
     runtime: node
     plan: free
     rootDir: .
-    buildCommand: npm install && npm run build -w @axis/api
+    buildCommand: npm install && npm run db:generate && npm run build -w @axis/api
     startCommand: npm run start -w @axis/api
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
@@ -18,6 +20,9 @@ services:
         fromDatabase:
           name: axis-postgres
           property: connectionString
+      - key: WEB_ORIGIN
+        value: https://axis-web.onrender.com
+
   - type: web
     name: axis-web
     runtime: node
