@@ -24,7 +24,11 @@ export async function GET() {
 export async function POST(request: Request) {
   const origin = request.headers.get('origin');
   const host = request.headers.get('host');
-  if (!origin || !host || new URL(origin).host !== host) {
+  try {
+    if (!origin || !host || new URL(origin).host.toLowerCase() !== host.toLowerCase()) {
+      return NextResponse.json({ message: 'Cross-origin request rejected' }, { status: 403 });
+    }
+  } catch {
     return NextResponse.json({ message: 'Cross-origin request rejected' }, { status: 403 });
   }
   const token = await sessionToken();
