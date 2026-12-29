@@ -17,9 +17,9 @@
     "db:validate": "prisma validate --schema packages/database/prisma/schema.prisma"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2",
-    "typescript": "^5.7.3",
-    "prisma": "^6.2.1"
+    "concurrently": "^10.1.0",
+    "typescript": "^7.1.2",
+    "prisma": "^8.0.1"
   },
   "engines": {
     "node": ">=20"
