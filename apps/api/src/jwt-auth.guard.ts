@@ -12,7 +12,7 @@ export class JwtAuthGuard implements CanActivate {
     const header = request.headers.authorization;
     if (!header?.startsWith('Bearer ')) throw new UnauthorizedException('Bearer token required');
     try {
-      request.user = await this.jwt.verifyAsync(header.slice(7));
+      request.user = await this.jwt.verifyAsync(header.slice(7), { algorithms: ['HS256'] });
       if (!request.user.sub || !request.user.organizationId || !request.user.role) throw new UnauthorizedException();
       return true;
     } catch { throw new UnauthorizedException('Invalid or expired access token'); }
