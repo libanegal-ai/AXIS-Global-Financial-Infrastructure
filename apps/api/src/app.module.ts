@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { HealthController } from './health.controller';
@@ -8,14 +10,17 @@ import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { PrismaService } from './prisma.service';
 @Module({
-  imports: [JwtModule.registerAsync({
-    useFactory: () => {
-      const secret = process.env.JWT_SECRET;
-      if (!secret || secret.length < 32) throw new Error('JWT_SECRET must be set and contain at least 32 characters');
-      return { secret, signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN ?? '15m') as never } };
-    },
-  })],
+  imports: [
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    JwtModule.registerAsync({
+      useFactory: () => {
+        const secret = process.env.JWT_SECRET;
+        if (!secret || secret.length < 32) throw new Error('JWT_SECRET must be set and contain at least 32 characters');
+        return { secret, signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN ?? '15m') as never } };
+      },
+    }),
+  ],
   controllers: [HealthController, AuthController, PaymentsController],
-  providers: [PrismaService, AuthService, JwtAuthGuard, PaymentsService],
+  providers: [PrismaService, AuthService, JwtAuthGuard, PaymentsService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
