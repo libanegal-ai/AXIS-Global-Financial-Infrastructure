@@ -43,5 +43,7 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: 22.22.3
       - key: AXIS_API_URL
         value: https://axis-api.onrender.com
