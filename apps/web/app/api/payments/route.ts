@@ -22,6 +22,11 @@ export async function GET() {
   }
 }
 export async function POST(request: Request) {
+  const origin = request.headers.get('origin');
+  const host = request.headers.get('host');
+  if (!origin || !host || new URL(origin).host !== host) {
+    return NextResponse.json({ message: 'Cross-origin request rejected' }, { status: 403 });
+  }
   const token = await sessionToken();
   const url = apiUrl();
   if (!token) return NextResponse.json({ message: 'Authentication required' }, { status: 401 });
