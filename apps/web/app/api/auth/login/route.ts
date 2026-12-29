@@ -6,7 +6,7 @@ export async function POST(request: Request) {
   if (typeof body.email !== 'string' || typeof body.password !== 'string') {
     return NextResponse.json({ message: 'Email and password are required' }, { status: 400 });
   }
-  const apiBase = process.env.AXIS_API_URL ?? process.env.NEXT_PUBLIC_API_URL;
+  const apiBase = process.env.AXIS_API_URL;
   if (!apiBase) return NextResponse.json({ message: 'Authentication service is not configured' }, { status: 503 });
   try {
     const upstream = await fetch(new URL('/api/v1/auth/login', apiBase), {
