@@ -2,26 +2,26 @@
 
 **Intelligence for Global Finance. Infrastructure for Trusted Payments.**
 
-AXIS is a modular fintech operations platform foundation for financial intelligence, payment workflow management, risk review, treasury visibility, reconciliation and auditability.
+AXIS is a modular fintech platform foundation for financial intelligence, payment workflow management, treasury visibility, risk review, reconciliation and auditability.
 
-> **Current implementation status:** Early MVP foundation. A Next.js dashboard and NestJS demo API have been scaffolded. The payment endpoint is an in-memory simulator only. No real money moves, and no live banking or payment-provider integration is enabled.
+> **Implementation status:** Early MVP. The dashboard and NestJS API are scaffolded. Simulated payment records are now persisted through Prisma/PostgreSQL with a corresponding audit event. This is not a live payment rail: no real money moves and no bank, card, wallet or payment-provider integration is enabled.
 
 ## Product pillars
 
-1. **Financial Intelligence** — operational insights and multi-currency reporting.
+1. **Financial Intelligence** — operational insights and multi-currency reporting foundations.
 2. **Payment Operations** — payment requests, lifecycle visibility and orchestration foundations.
 3. **Treasury & Accounts** — organization and financial account data model.
 4. **Risk & Compliance Support** — review queues and configurable risk signals (foundation).
-5. **Trust & Audit** — traceable events and security-first workflows (schema foundation).
+5. **Trust & Audit** — traceable event records and security-first workflows.
 
 ## Technology
 
 - Next.js 15, React 19, TypeScript
 - NestJS 10 REST API and Swagger
-- PostgreSQL 16 and Prisma 6 schema
+- PostgreSQL and Prisma 6
 - Docker Compose for local PostgreSQL
 - GitHub Actions CI
-- Render Blueprint for deployment preparation
+- Render Blueprint deployment configuration
 
 ## Repository layout
 
@@ -37,7 +37,7 @@ render.yaml
 
 ## Run locally
 
-Requirements: Node.js 20+, npm, and Docker (for local PostgreSQL).
+Requirements: Node.js 20+, npm and Docker.
 
 ```bash
 git clone https://github.com/libanegal-ai/AXIS-Global-Financial-Infrastructure.git
@@ -45,17 +45,19 @@ cd AXIS-Global-Financial-Infrastructure
 cp .env.example .env
 docker compose up -d
 npm install
+npm run db:generate
+npm run db:migrate
 npm run dev
 ```
 
 - Web dashboard: http://localhost:3000
-- API health: http://localhost:4000/health
+- API health/readiness: http://localhost:4000/health
 - API docs: http://localhost:4000/api/docs
-- Demo payments: http://localhost:4000/api/v1/payments
+- Simulated payments: http://localhost:4000/api/v1/payments
 
-The current demo API stores payment records in memory; data resets when the API restarts. The Prisma schema is a starting data model and is not yet wired into the API controllers.
+The API creates a demo organization on startup. Payment creation writes a simulated payment and an audit event to PostgreSQL. The demo organization is fixed for this MVP and must not be treated as tenant isolation or production authentication.
 
-## Demo payment request
+## Create a simulated payment
 
 ```bash
 curl -X POST http://localhost:4000/api/v1/payments \
@@ -63,27 +65,29 @@ curl -X POST http://localhost:4000/api/v1/payments \
   -d '{"counterparty":"Northstar Commerce","amount":125.50,"currency":"USD","reference":"DEMO-001"}'
 ```
 
-The response is marked as simulated. It does not initiate a real payment.
+The record is explicitly simulated and does not initiate a real transfer.
 
-## Environment and commands
-
-Copy `.env.example` to `.env`. Set `DATABASE_URL` for local PostgreSQL and configure deployment values in Render. Never commit secrets.
+## Commands
 
 ```bash
 npm run dev
+npm run db:generate
+npm run db:migrate
 npm run build
 npm run test
 ```
 
 ## Deployment
 
-A starting Render Blueprint is provided in `render.yaml`. Review services, database plan, environment variables and current Render pricing/limits before deploying. After first deployment, replace the example API URL in the web service configuration with the actual API service URL.
+A Render Blueprint is provided in `render.yaml`. It describes a PostgreSQL database and separate API and web services. Review current Render plan availability, database lifecycle/retention and pricing before creating resources. The configured service hostnames assume the Render service names in the blueprint; verify the actual service URLs after deployment.
 
 See [Render deployment guide](docs/deployment-render.md).
 
 ## Security and responsible use
 
-AXIS is not a bank, licensed payment institution, exchange or custodian. It does not currently provide regulated financial services. Production use requires authentication, tenant-level authorization, durable idempotent payment processing, persistent audit trails, provider integration and certification, reconciliation, rate limiting, security testing and applicable legal/regulatory review.
+AXIS is not a bank, licensed payment institution, exchange or custodian. It does not currently provide regulated financial services. Before production use, implement and independently test authentication, authorization and tenant isolation; robust idempotency; immutable/tamper-evident audit controls; risk policy enforcement; payment-provider integration; reconciliation; rate limiting; monitoring; backup/restore; incident response; and applicable legal/regulatory review.
+
+The demo API must not receive real customer funds, payment credentials, card data or secrets.
 
 See [Security baseline](docs/security.md) and [Architecture](docs/architecture.md).
 
@@ -91,7 +95,7 @@ See [Security baseline](docs/security.md) and [Architecture](docs/architecture.m
 
 **Project:** AXIS — Global Financial Intelligence & Payment Infrastructure  
 **Organization:** Axis Ledger Lab Ltd  
-**Repository:** [libanegal-ai/AXIS-Global-Financial-Infrastructure](https://github.com/libanegal-ai/AXIS-Global-Financial-Infrastructure)
+**Repository:** https://github.com/libanegal-ai/AXIS-Global-Financial-Infrastructure
 
 ---
 
