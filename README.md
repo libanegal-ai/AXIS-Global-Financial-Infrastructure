@@ -41,7 +41,7 @@ cd AXIS-Global-Financial-Infrastructure
 cp .env.example .env
 ```
 
-Set unique local values for `JWT_SECRET` (at least 32 characters), `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (at least 16 characters). Set `AXIS_API_URL=http://localhost:4000`. Do not use example values in a public deployment.
+Set unique local values for `JWT_SECRET` (at least 32 characters), `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (at least 16 characters) in the root `.env`. Copy `apps/web/.env.example` to `apps/web/.env.local` so Next.js can reach the API. Do not use example values in a public deployment.
 
 ```bash
 docker compose up -d
