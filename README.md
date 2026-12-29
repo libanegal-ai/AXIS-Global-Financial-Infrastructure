@@ -4,35 +4,29 @@
 
 AXIS is a modular financial operations platform foundation for payment workflows, treasury visibility, risk review, reconciliation and auditability.
 
-> **Status:** Security-hardened MVP foundation. The API now includes password-hash-based login, short-lived organization-scoped JWTs, organization-scoped payment queries, role checks, rate limiting, persistent idempotency keys, versioned PostgreSQL migrations and audit events. Payment records remain simulated: AXIS does not move money or connect to a bank, card network, wallet or payment provider.
-
-## Product pillars
-
-1. **Financial Intelligence** — operational insights and multi-currency reporting foundations.
-2. **Payment Operations** — payment requests, lifecycle visibility and orchestration foundations.
-3. **Treasury & Accounts** — organization and financial account data model.
-4. **Risk & Compliance Support** — review queues and configurable risk signals (foundation).
-5. **Trust & Audit** — traceable event records and security-first workflows.
+> **Status:** Authenticated MVP foundation. The web app now has a login screen, server-side HttpOnly session cookies, a protected dashboard backed by the API, and a simulated-payment form. The API includes bcrypt-backed login, organization-scoped JWTs, role checks, rate limiting, persistent idempotency and PostgreSQL migrations. All payments remain simulated; no money moves.
 
 ## Technology
 
 - Next.js 15, React 19, TypeScript
 - NestJS 10 REST API and Swagger
-- PostgreSQL and Prisma 6
+- PostgreSQL and Prisma 6 with versioned migrations
 - JWT authentication, bcrypt password hashing, role-based access control
-- Helmet security headers and global API rate limiting
-- Persistent idempotency and transactional audit event creation
-- Versioned Prisma migrations and GitHub Actions CI
+- HttpOnly, Secure-in-production, SameSite=Strict web session cookie
+- Same-origin Next.js backend-for-frontend routes; JWT is not exposed to browser JavaScript
+- Helmet, browser security headers, request throttling and explicit CORS
+- Persistent idempotency and transactional audit events
+- GitHub Actions CI, PostgreSQL migration test, CodeQL and Dependabot
 - Render Blueprint deployment configuration
 
 ## Repository layout
 
 ```text
-apps/web/                 Next.js dashboard
+apps/web/                 Next.js dashboard, login and server-side API proxy
 apps/api/                 NestJS API
 packages/database/prisma/ PostgreSQL schema and migrations
 docs/                     Architecture, security, deployment
-.github/workflows/        CI
+.github/workflows/        CI and CodeQL
 docker-compose.yml
 render.yaml
 ```
@@ -47,7 +41,7 @@ cd AXIS-Global-Financial-Infrastructure
 cp .env.example .env
 ```
 
-Set unique local values for `JWT_SECRET` (at least 32 characters), `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (at least 16 characters). Do not use these example values in a public deployment.
+Set unique local values for `JWT_SECRET` (at least 32 characters), `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (at least 16 characters). Set `AXIS_API_URL=http://localhost:4000`. Do not use example values in a public deployment.
 
 ```bash
 docker compose up -d
@@ -59,41 +53,32 @@ npm run dev
 ```
 
 - Web dashboard: http://localhost:3000
+- Login: http://localhost:3000/login
 - API health/readiness: http://localhost:4000/health
 - API docs: http://localhost:4000/api/docs
-- Login: `POST /api/v1/auth/login`
-- Simulated payments: `/api/v1/payments` (Bearer token required)
 
-## Authentication and authorization
+## Authentication and access control
 
-- Owner bootstrap uses `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` at API startup. Passwords are hashed with bcrypt.
-- Login returns a short-lived JWT (15 minutes by default).
-- Payment routes require a Bearer token.
-- Payment creation requires OWNER, ADMIN or FINANCE role.
-- Payment reads and writes are scoped to the organization in the signed token.
-- Global API rate limit: 100 requests per minute per client identity.
-- Payment creation requires an `Idempotency-Key` header. Replays with the same key and same request return the original response; reusing a key with a different request is rejected.
-- Audit event and simulated payment are written in the same database transaction.
+- Bootstrap owner is provisioned from `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`; password is hashed with bcrypt.
+- Login issues a short-lived JWT (15 minutes by default).
+- The browser receives only an HttpOnly, SameSite=Strict session cookie; API tokens remain server-side.
+- The dashboard and Next.js backend-for-frontend proxy require a valid session.
+- Payment API reads and writes are scoped to the organization claim in the signed token.
+- OWNER, ADMIN and FINANCE roles can create simulated payment records. VIEWER is read-only.
+- API global rate limit: 100 requests/minute; login endpoint: 5 requests/minute.
+- Payment creation requires an `Idempotency-Key`; a retry with the same key and same payload returns the original result.
+- Payment and audit event are written in one database transaction.
 
-Example login:
+## Simulated payment workflow
 
-```bash
-curl -X POST http://localhost:4000/api/v1/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"owner@example.com","password":"YOUR_BOOTSTRAP_PASSWORD"}'
-```
+Sign in at `/login`, then use the authenticated dashboard to create a simulated payment record. The server-side route forwards the request to NestJS with the session token and idempotency key. The UI displays API-backed records; it does not invent settlement or volume metrics.
 
-Example simulated payment (replace TOKEN):
+The API payment routes are also available to authorized API clients:
 
-```bash
-curl -X POST http://localhost:4000/api/v1/payments \
-  -H "Authorization: Bearer TOKEN" \
-  -H "Idempotency-Key: demo-payment-0001" \
-  -H "Content-Type: application/json" \
-  -d '{"counterparty":"Northstar Commerce","amount":125.50,"currency":"USD","reference":"DEMO-001"}'
-```
+- `GET /api/v1/payments`
+- `POST /api/v1/payments` with Bearer token and `Idempotency-Key` header
 
-The response is explicitly simulated and does not initiate a real transfer.
+All operations are simulation-only and do not initiate or settle a transfer.
 
 ## Commands
 
@@ -109,24 +94,24 @@ npm run test
 
 ## Deployment
 
-A Render Blueprint is provided in `render.yaml`. It provisions PostgreSQL and separate API and web services, with generated JWT secret and manually supplied bootstrap-owner credentials. Check current Render plan availability, database lifecycle and pricing before provisioning. Verify the actual service URLs and set `WEB_ORIGIN` and `NEXT_PUBLIC_API_URL` to those exact URLs after deployment.
+The Render Blueprint uses `AXIS_API_URL` as a private server-side environment variable for the web service. Configure the exact public web origin in the API's `WEB_ORIGIN`. Review current Render plan availability, database lifecycle and pricing before provisioning.
 
 See [Render deployment guide](docs/deployment-render.md).
 
 ## Production release gates
 
-This repository is not certified or approved for production financial processing. Before real customer use, the following remain mandatory:
+This is not a licensed payment institution or production money-movement service. Before real customer funds or sensitive customer data are permitted, AXIS still requires:
 
-- Connect and validate the web UI with real API data; remove all illustrative metrics.
-- Add secure user and organization administration, invitations, password reset and MFA.
-- Add approval workflow, maker-checker separation, payment limits and policy enforcement.
-- Integrate a regulated payment provider/bank with signed webhooks, settlement and reconciliation.
-- Add durable tamper-evident audit controls, alerting, backup/restore drills and incident response.
-- Complete threat modelling, independent penetration testing and dependency remediation.
-- Complete legal, licensing, AML/KYC, sanctions and data-protection assessments for each operating jurisdiction.
-- Validate service availability, secrets rotation, disaster recovery and database migration rollback procedures.
+- Independent security review, threat modelling and penetration testing.
+- MFA, password reset, refresh-token rotation, session revocation and user administration.
+- Full organization onboarding, membership management and tenant-isolation testing.
+- Maker-checker approvals, policy limits, risk decisioning and segregation of duties.
+- Regulated bank/payment-provider integration, signed webhooks, settlement and reconciliation.
+- Tamper-evident audit controls, monitoring, backup/restore drills and incident response.
+- Dependency vulnerability remediation, dependency lockfile and tested deployment/rollback process.
+- Legal, licensing, AML/KYC, sanctions and data-protection assessments in every operating jurisdiction.
 
-Do not send real funds, credentials or customer data through this MVP.
+Do not process real payments through this MVP.
 
 ## Ownership
 
