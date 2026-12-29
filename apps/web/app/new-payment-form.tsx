@@ -8,6 +8,7 @@ export function NewPaymentForm() {
   const [currency, setCurrency] = useState('USD');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError('');
     const numericAmount = Number(amount);
@@ -16,12 +17,12 @@ export function NewPaymentForm() {
     try {
       const response = await fetch('/api/payments', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey || crypto.randomUUID() },
         body: JSON.stringify({ counterparty, amount: numericAmount, currency }),
       });
       const data = await response.json();
       if (!response.ok) { setError(data.message ?? 'Payment request could not be created.'); return; }
-      setCounterparty(''); setAmount(''); router.refresh();
+      setCounterparty(''); setAmount(''); setIdempotencyKey(''); router.refresh();
     } catch { setError('Could not connect to the AXIS API.'); }
     finally { setBusy(false); }
   }
