@@ -9,6 +9,7 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { PrismaService } from './prisma.service';
+import { RolesGuard } from './roles.guard';
 @Module({
   imports: [
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
@@ -21,6 +22,6 @@ import { PrismaService } from './prisma.service';
     }),
   ],
   controllers: [HealthController, AuthController, PaymentsController],
-  providers: [PrismaService, AuthService, JwtAuthGuard, PaymentsService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [PrismaService, AuthService, JwtAuthGuard, RolesGuard, PaymentsService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
