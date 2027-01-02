@@ -130,6 +130,7 @@ describe('NEAR grant issue lifecycle', () => {
     expect(requestBody.credential).toMatch(/^[a-f0-9]{64}$/);
     expect(JSON.stringify(generated)).not.toContain('ngt_');
     expect(txCreate).toHaveBeenCalledTimes(2);
+    expect(txCreate.mock.calls[0][0].data.response.encryptedGrantToken).toBeUndefined();
     const stored = txCreate.mock.calls[1][0].data.response;
     expect(stored.encryptedGrantToken).toMatch(/^v1\./);
     expect(decryptNearGrantToken(stored.encryptedGrantToken, key)).toMatch(/^ngt_/);
