@@ -28,3 +28,53 @@ describe('PaymentsService', () => {
     expect(tx.idempotencyRecord.create).toHaveBeenCalled();
   });
 });
+
+describe('sandbox payment lifecycle and evidence', () => {
+  const payment = {
+    id: 'payment-verified', organizationId: 'org-a', reference: 'DEMO-VERIFY',
+    counterparty: 'Example Ltd', amount: { toString: () => '12.0000' },
+    currency: 'USD', createdAt: new Date('2027-01-02T12:00:00.000Z'), simulated: true,
+    status: 'APPROVED',
+  };
+
+  it('approves only sandbox payments using an atomic state transition', async () => {
+    const tx = {
+      payment: {
+        findFirst: jest.fn().mockResolvedValueOnce(payment).mockResolvedValueOnce({ ...payment, status: 'APPROVED' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      auditEvent: { create: jest.fn().mockResolvedValue({ id: 'audit-approve' }) },
+    };
+    const prisma = { $transaction: jest.fn((callback: (client: typeof tx) => unknown) => callback(tx)) };
+    const service = new PaymentsService(prisma as never);
+    await expect(service.approveSimulation('org-a', 'owner-a', payment.id)).resolves.toMatchObject({ status: 'APPROVED', mode: 'SIMULATED' });
+    expect(tx.payment.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ status: { in: ['PENDING', 'UNDER_REVIEW'] }, simulated: true }) }));
+    expect(tx.auditEvent.create).toHaveBeenCalled();
+  });
+
+  it('creates a reproducible sandbox evidence hash after approval', async () => {
+    const tx = {
+      payment: {
+        findFirst: jest.fn().mockResolvedValueOnce(payment).mockResolvedValueOnce({ ...payment, status: 'SIMULATED_SETTLED' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      auditEvent: { create: jest.fn().mockResolvedValue({ id: 'audit-settle' }) },
+    };
+    const prisma = { $transaction: jest.fn((callback: (client: typeof tx) => unknown) => callback(tx)) };
+    const service = new PaymentsService(prisma as never);
+    const result = await service.settleSimulation('org-a', 'owner-a', payment.id);
+    expect(result.evidence.hash).toMatch(/^[a-f0-9]{64}$/);
+    expect(tx.auditEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ action: 'PAYMENT_SIMULATED_SETTLED' }) }));
+  });
+
+  it('verifies evidence only when the persisted record and audit hash match', async () => {
+    const { buildSimulationSettlementEvidence } = await import('./payments.service');
+    const evidence = buildSimulationSettlementEvidence(payment);
+    const prisma = {
+      payment: { findFirst: jest.fn().mockResolvedValue({ ...payment, status: 'SIMULATED_SETTLED' }) },
+      auditEvent: { findFirst: jest.fn().mockResolvedValue({ metadata: { evidenceVersion: evidence.payload.version, evidenceHash: evidence.hash } }) },
+    };
+    const service = new PaymentsService(prisma as never);
+    await expect(service.verifySimulation('org-a', payment.id)).resolves.toMatchObject({ verified: true, status: 'VERIFIED', mode: 'SIMULATED' });
+  });
+});
