@@ -38,7 +38,7 @@ The feature flags are intentionally not enabled in source control. Secrets are n
 ## What is deliberately not implemented
 
 - No non-dry quote, deposit, swap execution, withdrawal, shield, or transfer route.
-- No partner owner-signing workflow (`generate-intent` → owner wallet signature → `submit-intent` → status) yet.
+- Backend `agent_create` intent generation, authenticated owner-signature submission, and status polling routes are implemented in a separate guarded controller. The frontend wallet-signing UI and end-to-end activation/read-back are not yet implemented.
 - No grant issuance, grant-token storage, or grant-authenticated execution.
 - No deposit/refund state machine, webhook handling, reconciliation, or independent chain verifier.
 - No claim of partner approval, live eligibility, production readiness, or completed security audit.
@@ -47,7 +47,7 @@ These are separate release gates. A dry quote is not a fill, deposit, execution,
 
 ## Required next implementation stages
 
-1. Complete owner onboarding: partner API key, owner account and public key, generate `agent_create`, owner wallet signature, submit, and verify `ACTIVE`.
+1. Complete the frontend owner-wallet signing flow, display NEAR's full preview, submit the exact wallet-produced signature, and verify the agent reaches `ACTIVE` with its policy read back.
 2. Create a grant: generate a cryptographically random `ngt_` token, send only its SHA-256 commitment for owner signing, store the token in a secret manager, and revoke it on owner request.
 3. Add policy read-back and freeze/revoke controls.
 4. Add execution only after provider eligibility, legal review, security review and owner authorization; require idempotency keys.
