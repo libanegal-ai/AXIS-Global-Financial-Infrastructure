@@ -20,6 +20,26 @@ export class PaymentsController {
   @Get()
   @ApiOperation({ summary: 'List simulated payments for the authenticated organization' })
   list(@Req() request: AuthenticatedRequest) { return this.payments.list(request.user.organizationId); }
+  @Post(':id/approve')
+  @Roles('OWNER', 'ADMIN')
+  @ApiOperation({ summary: 'Approve a sandbox payment without moving funds' })
+  approve(@Param('id') id: string, @Req() request: AuthenticatedRequest) {
+    return this.payments.approveSimulation(request.user.organizationId, request.user.sub, id);
+  }
+
+  @Post(':id/simulate-settlement')
+  @Roles('OWNER', 'ADMIN')
+  @ApiOperation({ summary: 'Settle an approved sandbox payment and create deterministic evidence' })
+  settleSimulation(@Param('id') id: string, @Req() request: AuthenticatedRequest) {
+    return this.payments.settleSimulation(request.user.organizationId, request.user.sub, id);
+  }
+
+  @Get(':id/verification')
+  @ApiOperation({ summary: 'Verify sandbox settlement evidence; not blockchain verification' })
+  verifySimulation(@Param('id') id: string, @Req() request: AuthenticatedRequest) {
+    return this.payments.verifySimulation(request.user.organizationId, id);
+  }
+
   @Post()
   @Roles('OWNER', 'ADMIN', 'FINANCE')
   @ApiOperation({ summary: 'Create an idempotent simulated payment record; does not move funds' })
