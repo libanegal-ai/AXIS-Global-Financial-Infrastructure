@@ -120,9 +120,11 @@ export class NearOwnerIntentsService {
       throw new ServiceUnavailableException('NEAR Agent API did not return a valid correlation_id.');
     }
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const idempotencyStored: StoredIntent = { ...stored };
+    delete idempotencyStored.encryptedGrantToken;
     await this.prisma.$transaction(async (tx) => {
       await tx.idempotencyRecord.create({
-        data: { organizationId: actor.organizationId, key: idempotencyKey, requestHash, response: stored as never, expiresAt },
+        data: { organizationId: actor.organizationId, key: idempotencyKey, requestHash, response: idempotencyStored as never, expiresAt },
       });
       await tx.idempotencyRecord.create({
         data: {
