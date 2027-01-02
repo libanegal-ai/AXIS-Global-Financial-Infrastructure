@@ -32,7 +32,7 @@ export class NearOwnerIntentsService {
     const key = this.apiKey();
     if (!/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey ?? '')) throw new ConflictException('A valid Idempotency-Key header (8–128 safe characters) is required.');
     const requestKey = 'near-owner-key:' + idempotencyKey;
-    const requestHash = createHash('sha256').update(JSON.stringify(input)).digest('hex');
+    const requestHash = createHash('sha256').update(JSON.stringify({ input, actorId: actor.actorId })).digest('hex');
     const existing = await this.prisma.idempotencyRecord.findUnique({ where: { organizationId_key: { organizationId: actor.organizationId, key: requestKey } } });
     if (existing) {
       if (existing.requestHash !== requestHash) throw new ConflictException('Idempotency key was already used with a different request.');
@@ -40,13 +40,15 @@ export class NearOwnerIntentsService {
       if (stored.actorId !== actor.actorId) throw new ForbiddenException('This idempotency key belongs to another user.');
       return stored.generated;
     }
-    const generated = await this.request('/v1/generate-intent', key, { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify({ type: 'agent_create', ...input }) });
+    const generated = await this.request('/v1/generate-intent', key, { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify({ type: 'agent_create', ...input, external_user_id: actor.actorId }) });
     const correlationId = generated.correlation_id;
     if (typeof correlationId !== 'string' || !/^intent_[A-Za-z0-9_-]{8,128}$/.test(correlationId)) throw new ServiceUnavailableException('NEAR Agent API did not return a valid correlation_id.');
     const stored: StoredIntent = { actorId: actor.actorId, type: 'agent_create', generated };
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    await this.prisma.idempotencyRecord.create({ data: { organizationId: actor.organizationId, key: requestKey, requestHash, response: stored as never, expiresAt } });
-    await this.prisma.idempotencyRecord.create({ data: { organizationId: actor.organizationId, key: 'near-owner-correlation:' + correlationId, requestHash, response: stored as never, expiresAt } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.idempotencyRecord.create({ data: { organizationId: actor.organizationId, key: requestKey, requestHash, response: stored as never, expiresAt } });
+      await tx.idempotencyRecord.create({ data: { organizationId: actor.organizationId, key: 'near-owner-correlation:' + correlationId, requestHash, response: stored as never, expiresAt } });
+    });
     return generated;
   }
   private async ownedIntent(actor: Actor, correlationId: string) {
