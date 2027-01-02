@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Get, Headers, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsObject, IsString, MaxLength } from 'class-validator';
 import { AuthenticatedRequest, JwtAuthGuard } from './jwt-auth.guard';
 import { Roles } from './roles.decorator';
 import { RolesGuard } from './roles.guard';
@@ -10,7 +10,6 @@ class AgentCreateOwnerDto {
   @IsString() @MaxLength(80) name!: string;
   @IsObject() owner!: { type: 'near'; account_id: string; public_key: string };
   @IsObject() policy!: Record<string, unknown>;
-  @IsOptional() @IsString() @MaxLength(128) external_user_id?: string;
 }
 class SubmitOwnerIntentDto { @IsObject() signed_data!: Record<string, unknown>; }
 
