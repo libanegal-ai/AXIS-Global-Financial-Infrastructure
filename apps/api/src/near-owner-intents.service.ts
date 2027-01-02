@@ -262,7 +262,7 @@ export class NearOwnerIntentsService {
     const query = new URLSearchParams({ correlation_id: correlationId, wait_ms: String(boundedWait) });
     const status = await this.request('/v1/status?' + query.toString(), key, { method: 'GET' });
     const successful = status.status === 'SUCCESS';
-    if (successful && stored.type === 'agent_create') {
+    if (successful && stored.type === 'agent_create' && stored.status?.status !== 'SUCCESS') {
       const agentId = status.agent_id ?? status.details?.agent_id;
       if (typeof agentId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(agentId)) {
         const agentKey = 'near-owner-agent:' + agentId;
@@ -282,9 +282,14 @@ export class NearOwnerIntentsService {
             },
           });
         }
+        await this.prisma.auditEvent.create({ data: {
+          organizationId: actor.organizationId, actorId: actor.actorId,
+          action: 'NEAR_AGENT_OWNER_CREATED', resourceType: 'NearAgent', resourceId: agentId,
+          metadata: { correlationId, providerStatus: 'SUCCESS' },
+        } });
       }
     }
-    if (successful && stored.type === 'grant_issue') {
+    if (successful && stored.type === 'grant_issue' && stored.status?.status !== 'SUCCESS') {
       const grantId = status.details?.grant?.grant_id ?? status.grant?.grant_id;
       if (typeof grantId === 'string' && stored.agentId && stored.encryptedGrantToken) {
         const grantKey = 'near-owner-grant:' + stored.agentId + ':' + grantId;
@@ -304,9 +309,14 @@ export class NearOwnerIntentsService {
           },
           update: {},
         });
+        await this.prisma.auditEvent.create({ data: {
+          organizationId: actor.organizationId, actorId: actor.actorId,
+          action: 'NEAR_GRANT_ISSUED', resourceType: 'NearGrant', resourceId: grantId,
+          metadata: { agentId: stored.agentId, correlationId, label: status.details?.grant?.label ?? null },
+        } });
       }
     }
-    if (successful && stored.type === 'grant_revoke' && stored.agentId && stored.grantId) {
+    if (successful && stored.type === 'grant_revoke' && stored.status?.status !== 'SUCCESS' && stored.agentId && stored.grantId) {
       const grantKey = 'near-owner-grant:' + stored.agentId + ':' + stored.grantId;
       const grantRecord = await this.prisma.idempotencyRecord.findUnique({
         where: { organizationId_key: { organizationId: actor.organizationId, key: grantKey } },
@@ -317,6 +327,11 @@ export class NearOwnerIntentsService {
           where: { id: grantRecord.id },
           data: { response: { ...grant, revokedAt: new Date().toISOString(), encryptedGrantToken: null } as never },
         });
+        await this.prisma.auditEvent.create({ data: {
+          organizationId: actor.organizationId, actorId: actor.actorId,
+          action: 'NEAR_GRANT_REVOKED', resourceType: 'NearGrant', resourceId: stored.grantId,
+          metadata: { agentId: stored.agentId, correlationId, providerStatus: 'SUCCESS' },
+        } });
       }
     }
     await this.prisma.idempotencyRecord.update({
