@@ -2,9 +2,10 @@ import { ForbiddenException } from '@nestjs/common';
 import { assertNearProviderEligibility } from './near-intents.service';
 
 describe('NEAR provider eligibility gate', () => {
-  it('defaults to Somalia and fails closed', () => {
+  it('defaults operator jurisdiction to UK while provider flags remain disabled', () => {
     expect(() => assertNearProviderEligibility({ enabled: undefined, userEligibilityVerified: undefined, operatorJurisdiction: undefined }))
       .toThrow(ForbiddenException);
+    expect(() => assertNearProviderEligibility({ enabled: 'true', userEligibilityVerified: 'true', operatorJurisdiction: undefined })).not.toThrow();
   });
   it('blocks Somalia even when feature flags are enabled', () => {
     expect(() => assertNearProviderEligibility({ enabled: 'true', userEligibilityVerified: 'true', operatorJurisdiction: 'SO' }))
