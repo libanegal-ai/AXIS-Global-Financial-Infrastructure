@@ -95,3 +95,44 @@ describe('NEAR grant token encryption', () => {
     expect(() => encryptNearGrantToken('ngt_test', Buffer.alloc(16, 1).toString('base64'))).toThrow();
   });
 });
+
+
+describe('NEAR grant issue lifecycle', () => {
+  it('sends only a token commitment to NEAR and persists the token encrypted', async () => {
+    const key = Buffer.alloc(32, 9).toString('base64');
+    process.env.NEAR_INTENTS_PROVIDER_ENABLED = 'true';
+    process.env.NEAR_INTENTS_USER_ELIGIBILITY_VERIFIED = 'true';
+    process.env.NEAR_INTENTS_AGENT_API_KEY = 'test-server-key';
+    process.env.NEAR_INTENTS_GRANT_ENCRYPTION_KEY = key;
+    (prisma as any).idempotencyRecord.findUnique
+      .mockResolvedValueOnce({ response: { actorId: 'owner_1', agentId: 'agent_1' } })
+      .mockResolvedValueOnce(null);
+    const txCreate = jest.fn().mockResolvedValue({ id: 'created' });
+    (prisma as any).$transaction.mockImplementationOnce(async (callback: (tx: any) => Promise<unknown>) =>
+      callback({ idempotencyRecord: { create: txCreate } }));
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      text: async () => JSON.stringify({
+        correlation_id: 'intent_grant_12345678', type: 'grant_issue',
+        intent: { standard: 'nep413', payload: { message: 'grant terms', recipient: 'api.agentsonintents.com', nonce: 'AA==' } },
+        preview: { summary: 'Issue AXIS assistant grant' },
+      }),
+    } as Response);
+
+    const service = new NearOwnerIntentsService(prisma);
+    const generated = await service.generateGrantIssue(
+      { organizationId: 'org_1', actorId: 'owner_1' },
+      'agent_1', 'AXIS assistant', new Date(Date.now() + 7 * 86400000).toISOString(), 'grant-issue-test-01',
+    );
+
+    const requestBody = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body);
+    expect(requestBody.type).toBe('grant_issue');
+    expect(requestBody.credential).toMatch(/^[a-f0-9]{64}$/);
+    expect(JSON.stringify(generated)).not.toContain('ngt_');
+    expect(txCreate).toHaveBeenCalledTimes(2);
+    const stored = txCreate.mock.calls[1][0].data.response;
+    expect(stored.encryptedGrantToken).toMatch(/^v1\./);
+    expect(decryptNearGrantToken(stored.encryptedGrantToken, key)).toMatch(/^ngt_/);
+    expect(JSON.stringify(stored)).not.toContain(decryptNearGrantToken(stored.encryptedGrantToken, key));
+  });
+});
