@@ -11,6 +11,8 @@ describe('AXIS confidential intent policy',()=>{
  it('allows a compliant intent with distinct human approvals',()=>expect(evaluateIntentPolicy(base)).toEqual({approved:true,approvalCount:2}));
  it('blocks Somalia before any provider call',()=>{expect(()=>assertJurisdictionEligible('SO')).toThrow('NEAR Intents is unavailable');expect(()=>evaluateIntentPolicy({...base,jurisdiction:'SO'})).toThrow(IntentPolicyError);});
  it('rejects malformed or unknown jurisdiction codes',()=>expect(()=>evaluateIntentPolicy({...base,jurisdiction:'???'})).toThrow('ISO-3166-1')));
+ it('does not count agent roles or duplicate identities as human approvals',()=>{expect(()=>evaluateIntentPolicy({...base,approvers:[{id:'owner-1',role:'OWNER'},{id:'owner-1',role:'APPROVER'},{id:'agent-2',role:'AGENT'}]})).toThrow('Distinct human approvals');});
+ it('rejects malformed approval payloads',()=>expect(()=>evaluateIntentPolicy({...base,approvers:undefined as any})).toThrow('Approvals must be supplied'));
  it('rejects initiator self-approval',()=>expect(()=>evaluateIntentPolicy({...base,approvers:[{id:'agent-1',role:'OWNER'},{id:'owner-1',role:'OWNER'}]})).toThrow('cannot approve its own intent'));
  it('rejects recipients outside the allowlist',()=>expect(()=>evaluateIntentPolicy({...base,recipient:'attacker.near'})).toThrow('not allowlisted'));
  it('enforces transaction and daily limits',()=>{expect(()=>evaluateIntentPolicy({...base,amount:101})).toThrow('Per-intent limit exceeded');expect(()=>evaluateIntentPolicy({...base,dailySpent:95})).toThrow('Daily budget exceeded');});
