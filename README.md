@@ -130,3 +130,16 @@ Do not process real payments through this MVP.
 ---
 
 **AXIS — Intelligence for Finance. Infrastructure for the Future.**
+
+
+## Current implementation status
+
+The current NEAR integration branch includes:
+- Governed confidential-intent policy evaluation with transaction and daily limits, recipient allowlists, distinct human approvals and self-approval rejection.
+- Backend-only NEAR Agent API owner intent preparation, authenticated signature submission and status polling for NEAR account owners.
+- Dry-only 1Click and Agent API quote/metadata adapters. Provider access remains disabled by default.
+- Organization-scoped sandbox payment approval, simulated settlement and reproducible SHA-256 evidence checks.
+
+The sandbox verifier validates AXIS application records only. It is not blockchain settlement proof, bank confirmation or evidence of real funds movement. The NEAR owner-signing backend is not yet connected to a frontend wallet signer; grant issue/revoke, per-user compliance screening, live execution, refunds and independent destination-chain verification remain release gates.
+
+See [NEAR owner-signing foundation](docs/near-owner-signing.md), [sandbox payment lifecycle](docs/sandbox-payment-lifecycle.md), [NEAR API conformance](docs/near-confidential-intents.md), and [security architecture](docs/AXIS-SECURITY-AND-THREAT-MODEL.md).
