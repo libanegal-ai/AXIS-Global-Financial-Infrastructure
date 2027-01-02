@@ -63,6 +63,10 @@ export function OwnerConsole() {
           features: { signMessage: true, signDelegateActions: true, mainnet: true },
         });
         await connector.whenManifestLoaded;
+        connector.on('wallet:signOut', () => {
+          walletRef.current = null;
+          setAccountId('');
+        });
         connectorRef.current = connector;
       }
       const wallet = await connectorRef.current.connect();
