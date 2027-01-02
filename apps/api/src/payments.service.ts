@@ -20,6 +20,7 @@ export class PaymentsService {
       });
       if (changed.count !== 1) throw new ConflictException('Only a pending or under-review sandbox payment can be approved.');
       const updated = await tx.payment.findFirst({ where: { id: paymentId, organizationId } });
+      if (!updated) throw new NotFoundException('Payment disappeared during approval.');
       await tx.auditEvent.create({ data: {
         organizationId, actorId, action: 'PAYMENT_SIMULATED_APPROVED', resourceType: 'Payment',
         resourceId: paymentId, metadata: { reference: payment.reference, mode: 'SIMULATED' },
@@ -41,6 +42,7 @@ export class PaymentsService {
       });
       if (changed.count !== 1) throw new ConflictException('Payment state changed before settlement; reload and retry.');
       const updated = await tx.payment.findFirst({ where: { id: paymentId, organizationId } });
+      if (!updated) throw new NotFoundException('Payment disappeared during simulated settlement.');
       await tx.auditEvent.create({ data: {
         organizationId, actorId, action: 'PAYMENT_SIMULATED_SETTLED', resourceType: 'Payment',
         resourceId: paymentId, metadata: { evidenceVersion: evidence.payload.version, evidencePayload: evidence.payload, evidenceHash: evidence.hash },
