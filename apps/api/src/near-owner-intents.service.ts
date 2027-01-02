@@ -1,6 +1,6 @@
 import {
   BadRequestException, ConflictException, ForbiddenException, Injectable,
-  NotFoundException, ServiceUnavailableException,
+  NotFoundException, ServiceUnavailableException, OnModuleDestroy, OnModuleInit,
 } from '@nestjs/common';
 import { createHash, randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 import { PrismaService } from './prisma.service';
@@ -63,8 +63,41 @@ export function decryptNearGrantToken(envelope: string, encodedKey = process.env
 }
 
 @Injectable()
-export class NearOwnerIntentsService {
+export class NearOwnerIntentsService implements OnModuleInit, OnModuleDestroy {
+  private cleanupTimer?: NodeJS.Timeout;
   constructor(private readonly prisma: PrismaService) {}
+
+  onModuleInit() {
+    this.cleanupTimer = setInterval(() => { void this.cleanupExpiredGrantIntents(); }, 60 * 60 * 1000);
+    this.cleanupTimer.unref();
+    void this.cleanupExpiredGrantIntents();
+  }
+
+  onModuleDestroy() {
+    if (this.cleanupTimer) clearInterval(this.cleanupTimer);
+  }
+
+  private async cleanupExpiredGrantIntents() {
+    try {
+      const expired = await this.prisma.idempotencyRecord.findMany({
+        where: { key: { startsWith: 'near-owner-correlation:' }, expiresAt: { lt: new Date() } },
+        take: 250,
+      });
+      for (const record of expired) {
+        const stored = record.response as unknown as StoredIntent;
+        if (stored.type === 'grant_issue' && stored.encryptedGrantToken) {
+          const scrubbed = { ...stored };
+          delete scrubbed.encryptedGrantToken;
+          await this.prisma.idempotencyRecord.update({
+            where: { id: record.id },
+            data: { response: scrubbed as never },
+          });
+        }
+      }
+    } catch {
+      // Cleanup is best-effort; provider access remains gated independently.
+    }
+  }
 
   private apiKey(): string {
     assertNearProviderEligibility({
