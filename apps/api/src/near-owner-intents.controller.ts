@@ -2,7 +2,7 @@ import {
   BadRequestException, Body, Controller, Get, Headers, Param, Post, Query, Req, UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { IsISO8601, IsObject, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsISO8601, IsObject, IsString, MaxLength, MinLength } from 'class-validator';
 import { AuthenticatedRequest, JwtAuthGuard } from './jwt-auth.guard';
 import { Roles } from './roles.decorator';
 import { RolesGuard } from './roles.guard';
@@ -13,14 +13,9 @@ class AgentCreateOwnerDto {
   @IsObject() owner!: { type: 'near'; account_id: string; public_key?: string };
   @IsObject() policy!: Record<string, unknown>;
 }
-class GrantIssueDto {
-  @IsString() agent_id!: string;
+class GrantIssueBodyDto {
   @IsString() @MinLength(1) @MaxLength(64) label!: string;
   @IsISO8601() expires_at!: string;
-}
-class GrantRevokeDto {
-  @IsString() agent_id!: string;
-  @IsString() grant_id!: string;
 }
 class SubmitOwnerIntentDto { @IsObject() signed_data!: Record<string, unknown>; }
 
@@ -47,7 +42,7 @@ export class NearOwnerIntentsController {
   @Post('agents/:agentId/grants')
   @ApiOperation({ summary: 'Prepare an encrypted, owner-authorized NEAR grant_issue intent' })
   issueGrant(@Req() req: AuthenticatedRequest, @Param('agentId') agentId: string,
-    @Headers('idempotency-key') key: string, @Body() body: Omit<GrantIssueDto, 'agent_id'>) {
+    @Headers('idempotency-key') key: string, @Body() body: GrantIssueBodyDto) {
     return this.ownerIntents.generateGrantIssue(
       { organizationId: req.user.organizationId, actorId: req.user.sub }, agentId, body.label, body.expires_at, key,
     );
