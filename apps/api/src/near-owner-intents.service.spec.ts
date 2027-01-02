@@ -1,15 +1,19 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { decryptNearGrantToken, encryptNearGrantToken, NearOwnerIntentsService } from './near-owner-intents.service';
 
+const prisma: any = {
+  idempotencyRecord: {
+    findUnique: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    findMany: jest.fn().mockResolvedValue([]),
+    upsert: jest.fn(),
+  },
+  auditEvent: { create: jest.fn() },
+  $transaction: jest.fn(async (callback: (tx: any) => Promise<unknown>) => callback({ idempotencyRecord: { create: jest.fn().mockResolvedValue({ id: 'record' }) } })),
+};
+
 describe('NearOwnerIntentsService', () => {
-  const prisma = {
-    idempotencyRecord: {
-      findUnique: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-    },
-    $transaction: jest.fn(async (callback: (tx: any) => Promise<unknown>) => callback({ idempotencyRecord: { create: jest.fn().mockResolvedValue({ id: 'record' }) } })),
-  } as never;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -64,15 +68,15 @@ describe('NearOwnerIntentsService', () => {
     process.env.NEAR_INTENTS_AGENT_API_KEY = 'test-server-key';
     (prisma as any).idempotencyRecord.findUnique.mockResolvedValue({
       id: 'record_1',
-      response: { actorId: 'owner_1', type: 'agent_create', generated: { correlation_id: 'intent_12345678' } },
+      response: { actorId: 'owner_1', type: 'agent_create', generated: { correlation_id: 'intent_12345678', intent: { standard: 'nep366', payload: { receiver_id: 'agent.near', actions: [] } } } },
     });
     const fetchSpy = jest.spyOn(global, 'fetch');
     const service = new NearOwnerIntentsService(prisma);
 
-    await expect(service.submitAgentCreate(
+    await expect(service.submitOwnerIntent(
       { organizationId: 'org_1', actorId: 'different_user' },
       'intent_12345678',
-      { signature: 'not-a-real-signature' },
+      { standard: 'nep366', payload: { receiver_id: 'agent.near', actions: [] }, signed_delegate: { signature: 'not-a-real-signature' } },
     )).rejects.toBeInstanceOf(NotFoundException);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
