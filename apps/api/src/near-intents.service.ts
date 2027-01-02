@@ -30,7 +30,7 @@ export function assertNearProviderEligibility(config: {
   userEligibilityVerified: string | undefined;
   operatorJurisdiction: string | undefined;
 }): void {
-  const jurisdiction = (config.operatorJurisdiction ?? 'SO').trim().toUpperCase();
+  const jurisdiction = (config.operatorJurisdiction ?? 'GB').trim().toUpperCase();
   if (!/^[A-Z]{2}$/.test(jurisdiction)) {
     throw new ForbiddenException('NEAR provider access is blocked: operator jurisdiction is unknown.');
   }
