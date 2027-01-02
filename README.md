@@ -6,6 +6,14 @@ AXIS is a modular financial operations platform foundation for payment workflows
 
 > **Status:** Authenticated MVP foundation. The web app now has a login screen, server-side HttpOnly session cookies, a protected dashboard backed by the API, and a simulated-payment form. The API includes bcrypt-backed login, organization-scoped JWTs, role checks, rate limiting, persistent idempotency and PostgreSQL migrations. All payments remain simulated; no money moves.
 
+
+## Privacy Hackathon track: NEAR Intents — Confidential Intents
+
+AXIS is extending its governed payment workflow with a confidential-intent policy boundary. The current implementation adds policy evaluation, recipient allowlisting, transaction and daily limits, distinct human approvals, and a non-executing confidential 1Click quote preview.
+
+**Important:** NEAR's published restricted-jurisdiction policy currently lists Somalia. AXIS fails closed for that jurisdiction and does not send provider requests. This branch therefore demonstrates the governance and quote-preview layer only; it does not claim live NEAR execution, confidential settlement, or on-chain verification. See [NEAR Confidential Intents integration status](docs/near-confidential-intents.md).
+
+
 ## Technology
 
 - Next.js 15, React 19, TypeScript
