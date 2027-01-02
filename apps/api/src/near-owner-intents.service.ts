@@ -262,6 +262,7 @@ export class NearOwnerIntentsService {
     const query = new URLSearchParams({ correlation_id: correlationId, wait_ms: String(boundedWait) });
     const status = await this.request('/v1/status?' + query.toString(), key, { method: 'GET' });
     const successful = status.status === 'SUCCESS';
+    let grantTokenPersisted = false;
     if (successful && stored.type === 'agent_create' && stored.status?.status !== 'SUCCESS') {
       const agentId = status.agent_id ?? status.details?.agent_id;
       if (typeof agentId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(agentId)) {
@@ -299,7 +300,7 @@ export class NearOwnerIntentsService {
             organizationId: actor.organizationId, key: grantKey,
             requestHash: createHash('sha256').update(actor.actorId + ':' + stored.agentId + ':' + grantId).digest('hex'),
             response: {
-              actorId: actor.actorId, agentId: stored.agentId, grantId,
+              actorId: actor.actorId, agentId: stored.agentId, grantId, sourceCorrelationId: correlationId,
               label: status.details?.grant?.label ?? stored.generated.preview?.summary ?? 'NEAR grant',
               expiresAt: status.details?.grant?.expires_at ?? null,
               encryptedGrantToken: stored.encryptedGrantToken,
@@ -309,6 +310,7 @@ export class NearOwnerIntentsService {
           },
           update: {},
         });
+        grantTokenPersisted = true;
         await this.prisma.auditEvent.create({ data: {
           organizationId: actor.organizationId, actorId: actor.actorId,
           action: 'NEAR_GRANT_ISSUED', resourceType: 'NearGrant', resourceId: grantId,
@@ -334,9 +336,13 @@ export class NearOwnerIntentsService {
         } });
       }
     }
+    const updatedIntent: StoredIntent = { ...stored, status };
+    if (stored.type === 'grant_issue' && (status.status === 'FAILED' || grantTokenPersisted)) {
+      delete updatedIntent.encryptedGrantToken;
+    }
     await this.prisma.idempotencyRecord.update({
       where: { id: record.id },
-      data: { response: { ...stored, status } as never },
+      data: { response: updatedIntent as never },
     });
     return status;
   }
