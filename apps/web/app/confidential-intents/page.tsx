@@ -1,3 +1,5 @@
+import { OwnerConsole } from './owner-console';
+
 export const metadata = {
   title: 'Confidential Intents | AXIS',
   description: 'Governed confidential-intent workflow and eligibility status.',
@@ -23,6 +25,7 @@ export default function ConfidentialIntentsPage() {
     <section className="conf-section"><div className="conf-section-head"><div><span className="conf-kicker">CONTROL PLANE</span><h2>Six trust boundaries. One accountable flow.</h2></div><span className="conf-status"><i/> POLICY DEMO</span></div>
       <div className="conf-stage-grid">{stages.map((stage)=><article className="conf-stage" key={stage.n}><span>{stage.n}</span><h3>{stage.title}</h3><p>{stage.detail}</p></article>)}</div>
     </section>
+    <section className="conf-section conf-owner-section"><OwnerConsole /></section>
     <section className="conf-bottom-grid">
       <article className="conf-card"><span className="conf-kicker">IMPLEMENTED IN THIS BRANCH</span><h2>Governance controls</h2><ul><li>Per-intent and daily spend limits</li><li>Exact recipient allowlist</li><li>Distinct human approvals</li><li>Initiator self-approval rejection</li><li>Fail-closed policy configuration</li><li>1Click dry-quote adapter</li><li>Agent API confidential dry-swap adapter</li><li>Provider eligibility fail-closed gate</li></ul></article>
       <article className="conf-card conf-card-dark"><span className="conf-kicker">NOT ENABLED</span><h2>Live execution gates</h2><ul><li>NEAR partner approval and API credentials</li><li>Owner-signed agent creation and grant issuance</li><li>Wallet-owner signing flow</li><li>Atomic spend reservation and idempotency</li><li>Deposit, refund and retry state machine</li><li>Independent chain settlement verifier</li><li>External security review</li></ul></article>
