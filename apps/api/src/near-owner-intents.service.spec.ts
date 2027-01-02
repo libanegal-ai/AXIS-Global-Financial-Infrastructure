@@ -1,5 +1,5 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import { NearOwnerIntentsService } from './near-owner-intents.service';
+import { decryptNearGrantToken, encryptNearGrantToken, NearOwnerIntentsService } from './near-owner-intents.service';
 
 describe('NearOwnerIntentsService', () => {
   const prisma = {
@@ -74,5 +74,24 @@ describe('NearOwnerIntentsService', () => {
       { signature: 'not-a-real-signature' },
     )).rejects.toBeInstanceOf(NotFoundException);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('NEAR grant token encryption', () => {
+  const key = Buffer.alloc(32, 7).toString('base64');
+
+  it('encrypts grant tokens with authenticated encryption and decrypts them only with the same key', () => {
+    const token = 'ngt_test_secret_token';
+    const envelope = encryptNearGrantToken(token, key);
+    expect(envelope).not.toContain(token);
+    expect(envelope.split('.')).toHaveLength(4);
+    expect(decryptNearGrantToken(envelope, key)).toBe(token);
+    expect(() => decryptNearGrantToken(envelope, Buffer.alloc(32, 8).toString('base64'))).toThrow();
+  });
+
+  it('rejects missing or incorrectly sized encryption keys', () => {
+    expect(() => encryptNearGrantToken('ngt_test', undefined)).toThrow();
+    expect(() => encryptNearGrantToken('ngt_test', Buffer.alloc(16, 1).toString('base64'))).toThrow();
   });
 });
