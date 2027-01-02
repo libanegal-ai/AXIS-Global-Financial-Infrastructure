@@ -11,7 +11,7 @@ AXIS is a modular financial operations platform foundation for payment workflows
 
 AXIS is extending its governed payment workflow with a confidential-intent policy boundary. The current implementation adds policy evaluation, recipient allowlisting, transaction and daily limits, distinct human approvals, and a non-executing confidential 1Click quote preview.
 
-**Important:** NEAR's published restricted-jurisdiction policy currently lists Somalia. AXIS fails closed for that jurisdiction and does not send provider requests. This branch therefore demonstrates the governance and quote-preview layer only; it does not claim live NEAR execution, confidential settlement, or on-chain verification. See [NEAR Confidential Intents integration status](docs/near-confidential-intents.md).
+**Important:** NEAR's published restricted-jurisdiction policy currently lists Somalia. AXIS fails closed for that jurisdiction and does not send provider requests. This branch therefore demonstrates the governance and quote-preview layer only; it does not claim live NEAR execution, confidential settlement, or on-chain verification. See [NEAR Confidential Intents integration status](docs/near-confidential-intents.md). Review the [AXIS security architecture and threat model](docs/AXIS-SECURITY-AND-THREAT-MODEL.md) for trust boundaries, threats, release gates, and unimplemented controls.
 
 
 ## Technology
