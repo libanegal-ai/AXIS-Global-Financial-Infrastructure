@@ -17,6 +17,7 @@ describe('NearOwnerIntentsService', () => {
     process.env.NEAR_INTENTS_PROVIDER_ENABLED = 'false';
     process.env.NEAR_INTENTS_USER_ELIGIBILITY_VERIFIED = 'false';
     delete process.env.NEAR_INTENTS_AGENT_API_KEY;
+    delete process.env.NEAR_INTENTS_GRANT_ENCRYPTION_KEY;
   });
 
   afterEach(() => jest.restoreAllMocks());
