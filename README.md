@@ -143,3 +143,12 @@ The current NEAR integration branch includes:
 The sandbox verifier validates AXIS application records only. It is not blockchain settlement proof, bank confirmation or evidence of real funds movement. The NEAR owner-signing backend is not yet connected to a frontend wallet signer; grant issue/revoke, per-user compliance screening, live execution, refunds and independent destination-chain verification remain release gates.
 
 See [NEAR owner-signing foundation](docs/near-owner-signing.md), [sandbox payment lifecycle](docs/sandbox-payment-lifecycle.md), [NEAR API conformance](docs/near-confidential-intents.md), and [security architecture](docs/AXIS-SECURITY-AND-THREAT-MODEL.md).
+
+
+## NEAR owner signing and grant control
+
+The `/confidential-intents` workspace now includes an owner console using the maintained `@hot-labs/near-connect` wallet connector. It prepares `agent_create`, `grant_issue` and `grant_revoke` intents, shows the provider preview, asks the matching NEAR wallet to sign the exact payload, submits the wallet-produced signature through an authenticated same-origin API proxy, and polls the provider status.
+
+Grant tokens are generated server-side, SHA-256 committed for the owner intent, encrypted at rest with AES-256-GCM, and never returned to the browser. Configure `NEAR_INTENTS_GRANT_ENCRYPTION_KEY` only in the API service secret manager (base64-encoded 32-byte key). Generate with `openssl rand -base64 32`. Losing this key makes stored grant tokens unrecoverable.
+
+This is an owner-signing and grant-control foundation only. Provider access is disabled by default. End-user eligibility screening, grant-backed live action execution, independent chain settlement verification, deposit/refund lifecycle and external security review remain release gates. No live transaction or production readiness is claimed.
