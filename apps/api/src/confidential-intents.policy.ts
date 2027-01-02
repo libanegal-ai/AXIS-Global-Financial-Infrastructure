@@ -22,7 +22,7 @@ export function assertJurisdictionEligible(countryCode: string): void {
   if (RESTRICTED_JURISDICTIONS.has(code)) throw new IntentPolicyError('JURISDICTION_RESTRICTED', 'NEAR Intents is unavailable in this jurisdiction. No provider request was sent.');
 }
 function assertPolicyConfiguration(policy: IntentPolicy): void {
-  if (!Number.isFinite(policy.maxTransactionAmount) || policy.maxTransactionAmount <= 0 ||
+  if (!policy || typeof policy !== 'object' || !Number.isFinite(policy.maxTransactionAmount) || policy.maxTransactionAmount <= 0 ||
       !Number.isFinite(policy.dailyLimit) || policy.dailyLimit <= 0 ||
       !Number.isInteger(policy.requiredApprovals) || policy.requiredApprovals < 1 ||
       !Array.isArray(policy.allowedRecipients) || policy.allowedRecipients.length === 0 ||
@@ -42,8 +42,9 @@ export function evaluateIntentPolicy(input: IntentRequest): { approved: true; ap
   if (!p.allowedRecipients.includes(input.recipient)) throw new IntentPolicyError('RECIPIENT_NOT_ALLOWED', 'Recipient is not allowlisted.');
   if (!input.originAsset?.trim() || !input.destinationAsset?.trim() || input.originAsset === input.destinationAsset) throw new IntentPolicyError('INVALID_ASSET_PAIR', 'Distinct origin and destination assets are required.');
   if (!input.refundTo?.trim()) throw new IntentPolicyError('REFUND_ADDRESS_REQUIRED', 'Refund destination is required.');
+  if (!Array.isArray(input.approvers)) throw new IntentPolicyError('INVALID_APPROVALS', 'Approvals must be supplied as a list.');
   const approverIds = [...new Set(input.approvers
-    .filter((a) => (a.role === 'OWNER' || a.role === 'APPROVER') && typeof a.id === 'string' && a.id.trim().length > 0)
+    .filter((a) => a && (a.role === 'OWNER' || a.role === 'APPROVER') && typeof a.id === 'string' && a.id.trim().length > 0)
     .map((a) => a.id))];
   if (approverIds.includes(input.actor.id)) throw new IntentPolicyError('SELF_APPROVAL_FORBIDDEN', 'The initiating actor cannot approve its own intent.');
   if (approverIds.length < p.requiredApprovals) throw new IntentPolicyError('APPROVAL_REQUIRED', 'Distinct human approvals are required.');
