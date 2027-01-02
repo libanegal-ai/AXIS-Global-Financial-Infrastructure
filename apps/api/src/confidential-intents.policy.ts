@@ -6,7 +6,7 @@
 export type IntentActor = { id: string; role: 'AGENT' | 'OWNER' | 'APPROVER' };
 export type IntentPolicy = { maxTransactionAmount: number; dailyLimit: number; allowedRecipients: string[]; requiredApprovals: number };
 export type IntentRequest = {
-  actor: IntentActor; approvers: string[]; jurisdiction: string; recipient: string;
+  actor: IntentActor; approvers: IntentActor[]; jurisdiction: string; recipient: string;
   amount: number; dailySpent: number; originAsset: string; destinationAsset: string;
   refundTo: string; deadline: string; policy: IntentPolicy;
 };
@@ -31,10 +31,10 @@ export function evaluateIntentPolicy(input: IntentRequest): { approved: true; ap
   if (!p.allowedRecipients.includes(input.recipient)) throw new IntentPolicyError('RECIPIENT_NOT_ALLOWED', 'Recipient is not allowlisted.');
   if (!input.originAsset || !input.destinationAsset || input.originAsset === input.destinationAsset) throw new IntentPolicyError('INVALID_ASSET_PAIR', 'Distinct origin and destination assets are required.');
   if (!input.refundTo.trim()) throw new IntentPolicyError('REFUND_ADDRESS_REQUIRED', 'Refund destination is required.');
-  const approvers = [...new Set(input.approvers)];
-  if (input.actor.role === 'AGENT' && approvers.includes(input.actor.id)) throw new IntentPolicyError('SELF_APPROVAL_FORBIDDEN', 'An agent cannot approve its own intent.');
-  if (approvers.length < p.requiredApprovals) throw new IntentPolicyError('APPROVAL_REQUIRED', 'Distinct human approvals are required.');
-  return { approved: true, approvalCount: approvers.length };
+  const approverIds = [...new Set(input.approvers.filter((a) => a.role === 'OWNER' || a.role === 'APPROVER').map((a) => a.id))];
+  if (approverIds.includes(input.actor.id)) throw new IntentPolicyError('SELF_APPROVAL_FORBIDDEN', 'The initiating actor cannot approve its own intent.');
+  if (approverIds.length < p.requiredApprovals) throw new IntentPolicyError('APPROVAL_REQUIRED', 'Distinct human approvals are required.');
+  return { approved: true, approvalCount: approverIds.length };
 }
 export function buildConfidentialQuotePreview(input: Pick<IntentRequest,'originAsset'|'destinationAsset'|'amount'|'recipient'|'refundTo'|'deadline'>) {
   if (!Number.isFinite(input.amount) || input.amount <= 0) throw new IntentPolicyError('INVALID_AMOUNT', 'Amount must be positive and finite.');
