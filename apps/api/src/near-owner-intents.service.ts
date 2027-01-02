@@ -209,7 +209,9 @@ export class NearOwnerIntentsService {
     });
     if (existing) {
       if (existing.requestHash !== requestHash) throw new ConflictException('Idempotency key was already used with different revoke details.');
-      return (existing.response as unknown as StoredIntent).generated;
+      const stored = existing.response as unknown as StoredIntent;
+      if (stored.actorId !== actor.actorId) throw new NotFoundException('Grant revoke intent not found.');
+      return stored.generated;
     }
     const generated = await this.request('/v1/generate-intent', key, {
       method: 'POST',
@@ -263,16 +265,23 @@ export class NearOwnerIntentsService {
     if (successful && stored.type === 'agent_create') {
       const agentId = status.agent_id ?? status.details?.agent_id;
       if (typeof agentId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(agentId)) {
-        await this.prisma.idempotencyRecord.upsert({
-          where: { organizationId_key: { organizationId: actor.organizationId, key: 'near-owner-agent:' + agentId } },
-          create: {
-            organizationId: actor.organizationId, key: 'near-owner-agent:' + agentId,
-            requestHash: createHash('sha256').update(actor.actorId + ':' + agentId).digest('hex'),
-            response: { actorId: actor.actorId, agentId } as never,
-            expiresAt: new Date('9999-12-31T23:59:59.999Z'),
-          },
-          update: { response: { actorId: actor.actorId, agentId } as never },
+        const agentKey = 'near-owner-agent:' + agentId;
+        const existingAgent = await this.prisma.idempotencyRecord.findUnique({
+          where: { organizationId_key: { organizationId: actor.organizationId, key: agentKey } },
         });
+        if (existingAgent) {
+          const existingOwner = existingAgent.response as unknown as { actorId?: string };
+          if (existingOwner.actorId !== actor.actorId) throw new ConflictException('NEAR agent is already linked to another AXIS owner.');
+        } else {
+          await this.prisma.idempotencyRecord.create({
+            data: {
+              organizationId: actor.organizationId, key: agentKey,
+              requestHash: createHash('sha256').update(actor.actorId + ':' + agentId).digest('hex'),
+              response: { actorId: actor.actorId, agentId } as never,
+              expiresAt: new Date('9999-12-31T23:59:59.999Z'),
+            },
+          });
+        }
       }
     }
     if (successful && stored.type === 'grant_issue') {
