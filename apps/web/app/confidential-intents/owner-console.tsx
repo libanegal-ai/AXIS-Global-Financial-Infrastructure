@@ -140,6 +140,9 @@ export function OwnerConsole() {
     if (!pending || !walletRef.current) { setError('Connect the NEAR owner wallet first.'); return; }
     setError(''); setBusy(true);
     try {
+      if (pending.signer?.account_id && pending.signer.account_id !== accountId) {
+        throw new Error('Connected wallet does not match the signer required by this NEAR intent.');
+      }
       const intent = pending.intent;
       let signedData: Record<string, unknown>;
       if (intent.standard === 'nep413') {
