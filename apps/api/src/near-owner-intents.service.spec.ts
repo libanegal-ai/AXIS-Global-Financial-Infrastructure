@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { decryptNearGrantToken, encryptNearGrantToken, NearOwnerIntentsService } from './near-owner-intents.service';
 
 describe('NearOwnerIntentsService', () => {
@@ -134,5 +134,57 @@ describe('NEAR grant issue lifecycle', () => {
     expect(stored.encryptedGrantToken).toMatch(/^v1\./);
     expect(decryptNearGrantToken(stored.encryptedGrantToken, key)).toMatch(/^ngt_/);
     expect(JSON.stringify(stored)).not.toContain(decryptNearGrantToken(stored.encryptedGrantToken, key));
+  });
+});
+
+
+describe('NEAR owner signature binding', () => {
+  beforeEach(() => {
+    process.env.NEAR_INTENTS_PROVIDER_ENABLED = 'true';
+    process.env.NEAR_INTENTS_USER_ELIGIBILITY_VERIFIED = 'true';
+    process.env.NEAR_INTENTS_AGENT_API_KEY = 'test-server-key';
+  });
+
+  it('rejects a wallet signature whose payload differs from the stored provider intent', async () => {
+    (prisma as any).idempotencyRecord.findUnique.mockResolvedValue({
+      id: 'intent-record',
+      response: {
+        actorId: 'owner_1', type: 'agent_create',
+        generated: { correlation_id: 'intent_12345678', intent: { standard: 'nep366', payload: { receiver_id: 'agent.near', actions: [] } } },
+      },
+    });
+    const fetchSpy = jest.spyOn(global, 'fetch');
+    const service = new NearOwnerIntentsService(prisma);
+    await expect(service.submitOwnerIntent(
+      { organizationId: 'org_1', actorId: 'owner_1' },
+      'intent_12345678',
+      { standard: 'nep366', payload: { receiver_id: 'attacker.near', actions: [] }, signed_delegate: {} },
+    )).rejects.toBeInstanceOf(BadRequestException);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('submits only a signature bound to the exact stored intent payload', async () => {
+    (prisma as any).idempotencyRecord.findUnique.mockResolvedValue({
+      id: 'intent-record',
+      response: {
+        actorId: 'owner_1', type: 'agent_create',
+        generated: { correlation_id: 'intent_12345678', intent: { standard: 'nep366', payload: { receiver_id: 'agent.near', actions: [] } } },
+      },
+    });
+    (prisma as any).idempotencyRecord.update.mockResolvedValue({ id: 'intent-record' });
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      text: async () => JSON.stringify({ correlation_id: 'intent_12345678', status: 'PENDING' }),
+    } as Response);
+    const service = new NearOwnerIntentsService(prisma);
+    await service.submitOwnerIntent(
+      { organizationId: 'org_1', actorId: 'owner_1' },
+      'intent_12345678',
+      { standard: 'nep366', payload: { actions: [], receiver_id: 'agent.near' }, signed_delegate: { signature: 'wallet-signature' } },
+    );
+    const body = JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body);
+    expect(body.type).toBe('agent_create');
+    expect(body.correlation_id).toBe('intent_12345678');
+    expect(body.signed_data.signed_delegate.signature).toBe('wallet-signature');
   });
 });
