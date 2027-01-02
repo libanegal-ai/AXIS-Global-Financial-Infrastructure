@@ -9,8 +9,6 @@ describe('NearOwnerIntentsService', () => {
       update: jest.fn(),
     },
     $transaction: jest.fn(async (callback: (tx: any) => Promise<unknown>) => callback({ idempotencyRecord: { create: jest.fn().mockResolvedValue({ id: 'record' }) } })),
-    _unused: { update: jest.fn(),
-    },
   } as never;
 
   beforeEach(() => {
