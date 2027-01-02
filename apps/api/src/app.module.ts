@@ -10,6 +10,8 @@ import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { NearIntentsController } from './near-intents.controller';
 import { NearIntentsService } from './near-intents.service';
+import { NearOwnerIntentsController } from './near-owner-intents.controller';
+import { NearOwnerIntentsService } from './near-owner-intents.service';
 import { PrismaService } from './prisma.service';
 import { RolesGuard } from './roles.guard';
 @Module({
@@ -23,7 +25,7 @@ import { RolesGuard } from './roles.guard';
       },
     }),
   ],
-  controllers: [HealthController, AuthController, PaymentsController, NearIntentsController],
-  providers: [PrismaService, AuthService, JwtAuthGuard, RolesGuard, PaymentsService, NearIntentsService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  controllers: [HealthController, AuthController, PaymentsController, NearIntentsController, NearOwnerIntentsController],
+  providers: [PrismaService, AuthService, JwtAuthGuard, RolesGuard, PaymentsService, NearIntentsService, NearOwnerIntentsService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
