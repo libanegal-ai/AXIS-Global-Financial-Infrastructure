@@ -32,10 +32,11 @@ Following NEAR's documented token-grant model:
 
 1. The API generates a fresh `ngt_` token from 32 cryptographically random bytes.
 2. It computes SHA-256 over the token; only that commitment is sent in the `grant_issue` intent.
-3. The raw token is encrypted using AES-256-GCM before being stored in the existing organization-scoped idempotency JSON record.
-4. Only after NEAR reports `SUCCESS` is the grant ID associated with the encrypted token.
-5. The token is never returned to the browser, logged, placed in an audit event or sent to NEAR at issuance time.
-6. A successful owner-signed revoke clears the encrypted token envelope from the grant record.
+3. The raw token is encrypted using AES-256-GCM before being stored only on the owner-correlation record; the separate idempotency-key record contains no token envelope.
+4. Pending intent records expire after 24 hours. A best-effort hourly API cleanup scrubs encrypted tokens from expired correlation records; successful/failed grant status also removes the pending copy immediately.
+5. Only after NEAR reports `SUCCESS` is the grant ID associated with the encrypted token.
+6. The token is never returned to the browser, logged, placed in an audit event or sent to NEAR at issuance time.
+7. A successful owner-signed revoke clears the encrypted token envelope from the grant record.
 
 The API requires `NEAR_INTENTS_GRANT_ENCRYPTION_KEY`: a unique base64-encoded 32-byte key, configured only in the API service's secret manager. Generate one with `openssl rand -base64 32`. Back it up securely; losing or rotating it without re-encrypting stored grant tokens makes those tokens unusable. Never put this key in the web service, repository, browser bundle or chat.
 
