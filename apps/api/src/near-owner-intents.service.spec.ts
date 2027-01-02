@@ -8,6 +8,9 @@ describe('NearOwnerIntentsService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
+    $transaction: jest.fn(async (callback: (tx: any) => Promise<unknown>) => callback({ idempotencyRecord: { create: jest.fn().mockResolvedValue({ id: 'record' }) } })),
+    _unused: { update: jest.fn(),
+    },
   } as never;
 
   beforeEach(() => {
@@ -49,7 +52,7 @@ describe('NearOwnerIntentsService', () => {
     );
 
     expect(result.correlation_id).toBe('intent_12345678');
-    expect((prisma as any).idempotencyRecord.create).toHaveBeenCalledTimes(2);
+    expect((prisma as any).$transaction).toHaveBeenCalledTimes(1);
     expect(global.fetch).toHaveBeenCalledWith(
       'https://api.agentsonintents.com/v1/generate-intent',
       expect.objectContaining({ method: 'POST' }),
