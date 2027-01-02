@@ -9,12 +9,12 @@ AXIS is a modular financial operations platform foundation for payment workflows
 
 ## Privacy Hackathon track: NEAR Intents — Confidential Intents
 
-AXIS is extending its governed payment workflow with a confidential-intent policy boundary. The current implementation adds policy evaluation, recipient allowlisting, transaction and daily limits, distinct human approvals, and a non-executing confidential 1Click quote preview.
+AXIS is extending its governed payment workflow with NEAR's two distinct integration surfaces: the 1Click Swap API and the Agent API. The branch now includes an authenticated NestJS adapter for supported-token discovery, dry-only 1Click quotes, Agent API network/token discovery, and dry-only confidential agent swap quotes, alongside policy evaluation, recipient allowlisting, spend limits and approval checks.
 
-**Important:** NEAR's published restricted-jurisdiction policy currently lists Somalia. AXIS fails closed for that jurisdiction and does not send provider requests. This branch therefore demonstrates the governance and quote-preview layer only; it does not claim live NEAR execution, confidential settlement, or on-chain verification. See [NEAR Confidential Intents integration status](docs/near-confidential-intents.md). Review the [AXIS security architecture and threat model](docs/AXIS-SECURITY-AND-THREAT-MODEL.md) for trust boundaries, threats, release gates, and unimplemented controls.
+**Important:** NEAR's published restricted-jurisdiction policy currently lists Somalia. AXIS fails closed for that jurisdiction and does not send provider requests. This branch therefore demonstrates the governance and quote-preview layer only; it does not claim live NEAR execution, confidential settlement, or on-chain verification. See [NEAR API conformance and release gates](docs/near-confidential-intents.md). Review the [AXIS security architecture and threat model](docs/AXIS-SECURITY-AND-THREAT-MODEL.md) for trust boundaries, threats, release gates, and unimplemented controls.
 
 
-## Technology
+## NEAR Intents API adapter\n\nThe authenticated backend exposes the following dry/metadata routes: `GET /api/v1/near-intents/1click/tokens`, `POST /api/v1/near-intents/1click/quote` (forces `dry: true`), `GET /api/v1/near-intents/agent/network`, `GET /api/v1/near-intents/agent/tokens`, and `POST /api/v1/near-intents/agent/:agentId/swap/quote` (forces `dry: true` and `confidential: true`). Configure credentials only in the API server environment. Provider access fails closed by default; see `.env.example` and the conformance document.\n\n## Technology
 
 - Next.js 15, React 19, TypeScript
 - NestJS 10 REST API and Swagger
