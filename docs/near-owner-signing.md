@@ -1,42 +1,58 @@
-# AXIS × NEAR Agent API — owner-signing foundation
+# AXIS × NEAR — owner signing and grant lifecycle
 
-**Status:** owner agent_create intent preparation, signature submission and status polling routes have been added behind the existing fail-closed provider gate. This is not a live-funds integration or partner-approval claim.
+**Status:** backend intent preparation, submission, status reconciliation, encrypted token-grant custody, grant listing and revoke preparation are implemented on this branch. The web console uses NEAR Connect for owner wallet signing. Provider access remains disabled by default. This is not partner approval, compliance clearance, a security audit or production readiness.
 
-## Owner signing routes
+## Owner signing flow
 
-All routes require an AXIS bearer session and the OWNER or ADMIN role.
+The AXIS web console at `/confidential-intents` uses `@hot-labs/near-connect` and targets NEAR mainnet, matching the current Agent API beta. It supports these NEAR owner signing standards:
 
-| AXIS route | Purpose |
+- `nep366`: `wallet.signDelegateActions({ delegateActions: [intent.payload] })`; AXIS submits the wallet-returned signed delegate action.
+- `nep413`: `wallet.signMessage({ ...intent.payload, nonce })`; AXIS submits the wallet-returned public key and signature.
+
+The console displays the provider preview and the exact payload before the owner is prompted. It never reconstructs the payload. The wallet's returned signature is sent to AXIS's same-origin authenticated route; the browser never receives the partner API key or grant token.
+
+## AXIS routes
+
+All routes require an authenticated AXIS session and OWNER or ADMIN role.
+
+| Route | Purpose |
 |---|---|
-| POST /api/v1/near-intents/agent/owner/intents | Generate an agent_create intent for a NEAR account owner |
-| POST /api/v1/near-intents/agent/owner/intents/{correlationId}/submit | Submit wallet-returned signed_data |
-| GET /api/v1/near-intents/agent/owner/intents/{correlationId}/status?wait_ms=0 | Poll provider status |
+| POST /api/v1/near-intents/agent/owner/intents | Prepare an agent_create intent |
+| POST /api/v1/near-intents/agent/owner/intents/{correlationId}/submit | Submit wallet-produced signed_data |
+| GET /api/v1/near-intents/agent/owner/intents/{correlationId}/status | Poll status and link successful agent creation to its owner |
+| POST /api/v1/near-intents/agent/owner/agents/{agentId}/grants | Prepare grant_issue |
+| GET /api/v1/near-intents/agent/owner/agents/{agentId}/grants | List provider grants for an owner-linked agent |
+| POST /api/v1/near-intents/agent/owner/agents/{agentId}/grants/{grantId}/revoke | Prepare grant_revoke |
 
-The generation request requires an Idempotency-Key header. AXIS stores the generated correlation and owner actor in the existing organization-scoped idempotency table. Submit and status calls verify both organization and actor ownership before contacting NEAR. The partner API key remains server-side.
+Every generated correlation is scoped to the authenticated actor and organization. Grant actions require an agent linked to the same owner. The web server proxies the HttpOnly AXIS session cookie to the API; no bearer token is read by browser JavaScript.
 
-The browser must display the complete NEAR preview to the owner and sign the exact intent.payload returned by NEAR. AXIS does not reconstruct or modify the payload. Only the wallet signature returned to the backend is submitted.
+## Grant token custody
 
-## Deliberate limitations
+Following NEAR's documented token-grant model:
 
-- This initial owner-signing slice supports NEAR account owners only; passkey and EVM owner flows are not enabled here.
-- It prepares and submits agent_create only. It does not yet issue or revoke grants.
-- Grant tokens, agent action credentials and private keys are not created or stored by this slice.
-- Provider access remains blocked unless the operator gate and deployment eligibility flag are explicitly enabled.
-- This feature does not implement individual end-user KYC/residency screening. Do not set the global eligibility flag as a substitute for per-user screening.
-- No swap execution, transfer, withdrawal, deposit, shield or refund route is added.
-- No live settlement, production readiness, provider approval or independent audit is claimed.
+1. The API generates a fresh `ngt_` token from 32 cryptographically random bytes.
+2. It computes SHA-256 over the token; only that commitment is sent in the `grant_issue` intent.
+3. The raw token is encrypted using AES-256-GCM before being stored in the existing organization-scoped idempotency JSON record.
+4. Only after NEAR reports `SUCCESS` is the grant ID associated with the encrypted token.
+5. The token is never returned to the browser, logged, placed in an audit event or sent to NEAR at issuance time.
+6. A successful owner-signed revoke clears the encrypted token envelope from the grant record.
 
-## Required next steps
+The API requires `NEAR_INTENTS_GRANT_ENCRYPTION_KEY`: a unique base64-encoded 32-byte key, configured only in the API service's secret manager. Generate one with `openssl rand -base64 32`. Back it up securely; losing or rotating it without re-encrypting stored grant tokens makes those tokens unusable. Never put this key in the web service, repository, browser bundle or chat.
 
-1. Add server-side per-user eligibility records and a documented manual compliance review workflow; default every user to blocked.
-2. Add secure secret-manager integration for grant token custody, then owner-signed grant issue/revoke flows.
-3. Read back the created agent and its installed policy after the provider reports success.
-4. Add end-to-end tests with approved provider credentials in a controlled environment.
-5. Implement action lifecycle, idempotent execution, refund handling and independent destination-chain verification.
+## Important operational limits
 
-## Official NEAR references
+- Grant token is never exposed to the frontend. A separate server-side execution client and explicit action authorization are still required before grants can be used.
+- This branch does not add swap, transfer, withdrawal, shield, deposit, refund or payout execution.
+- The frontend accepts only NEAR `nep413` and `nep366` signing standards. EVM and passkey owners are not enabled.
+- The frontend requires the user to provide the complete policy JSON for agent creation; policy schema must be validated against the live supported Agent API network before provider access is enabled.
+- The owner-linked agent registry uses existing organization-scoped idempotency records; a dedicated Agent/Grant relational schema and migration remain future hardening work.
+- End-user KYC, residency and sanctions screening is not implemented. A global deployment flag is not a substitute for per-user eligibility decisions.
+- Provider access remains disabled unless the operator gate and eligibility flags are deliberately enabled after independent review.
+- A wallet signature authorizes only the displayed owner intent. It does not itself prove the resulting agent or grant is active; AXIS waits for NEAR status `SUCCESS`.
 
-- https://docs.near-intents.org/integration/agent-api/owner-signing
-- https://docs.near-intents.org/integration/agent-api/quickstart/create-an-agent
-- https://docs.near-intents.org/integration/agent-api/concepts
-- https://docs.near-intents.org/integration/agent-api/authentication
+## Official references
+
+- [NEAR Agent API Owner Signing](https://docs.agentsonintents.com/integration/agent-api/owner-signing)
+- [NEAR Agent API Grants](https://docs.near-intents.org/integration/agent-api/grants)
+- [NEAR Issue a Grant](https://docs.near-intents.org/integration/agent-api/quickstart/issue-a-grant)
+- [NEAR Wallet Login / NEAR Connect](https://docs.near.org/web3-apps/tutorials/wallet-login)
