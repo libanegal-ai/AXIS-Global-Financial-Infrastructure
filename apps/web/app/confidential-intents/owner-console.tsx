@@ -225,8 +225,8 @@ export function OwnerConsole() {
     {pending && <article className="owner-pending">
       <span className="conf-kicker">SIGNATURE REQUIRED · {pending.type.toUpperCase()}</span>
       <h3>{pending.preview?.summary ?? 'Review this owner intent'}</h3>
-      {pending.preview?.policy && <details><summary>Review complete policy</summary><pre>{JSON.stringify(pending.preview.policy, null, 2)}</pre></details>}
-      {pending.preview?.grant && <details open><summary>Review grant terms</summary><pre>{JSON.stringify(pending.preview.grant, null, 2)}</pre></details>}
+      {Boolean(pending.preview?.policy) && <details><summary>Review complete policy</summary><pre>{JSON.stringify(pending.preview.policy, null, 2)}</pre></details>}
+      {Boolean(pending.preview?.grant) && <details open><summary>Review grant terms</summary><pre>{JSON.stringify(pending.preview.grant, null, 2)}</pre></details>}
       <details><summary>Intent payload and signing standard: {pending.intent.standard}</summary><pre>{JSON.stringify(pending.intent.payload, null, 2)}</pre></details>
       <p className="owner-warning">Confirm the same action and terms in your wallet. AXIS sends the wallet's signature without rebuilding the payload. Intent expires: {pending.expires_at ?? 'provider-defined'}.</p>
       <div className="owner-button-row"><button type="button" onClick={signAndSubmit} disabled={busy || !accountId}>{busy ? 'Processing…' : 'Sign in NEAR wallet & submit'}</button><button type="button" className="owner-secondary" onClick={refreshStatus} disabled={busy}>Check status</button></div>
